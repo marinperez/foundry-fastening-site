@@ -110,7 +110,7 @@ function WindingPath() {
 
 export default function Design() {
   return (
-    <section id="design" className="bg-white py-24 sm:py-32">
+    <section id="design" className="bg-white pb-16 pt-24 sm:pb-20 sm:pt-32">
       <Wrap>
         <SectionHead index="02" label="Design" title="8 steps from raw camera frames to a seated screw"
           lead="Each step on the path removes one source of error, creating a fastening cell that measures and plans each step before driving a screw." />
@@ -139,10 +139,10 @@ export default function Design() {
         </div>
 
         <Reveal className="mt-14">
-          <div className="max-w-[72ch] border border-ink p-6 sm:p-8">
+          <div className="mx-auto max-w-[72ch] border border-ink p-6 sm:p-8">
             <p className="eyebrow">Reach goal</p>
             <h3 className="mt-2 text-2xl font-semibold leading-tight tracking-[-0.02em]">Goals 3 and 4 were blocked by a non-magnetic bit, so we pivoted and implemented screw state classification.</h3>
-            <p className="mt-3 text-ink-soft">Two angled views measure each head by parallax to tell seated from proud from an empty hole.</p>
+            <p className="mt-3 text-ink-soft">Two angled views measure each head by parallax to tell a seated screw from a proud one, or from an empty hole.</p>
           </div>
         </Reveal>
 
@@ -174,15 +174,16 @@ export default function Design() {
 
         </Reveal>
       
-      <Reveal className="mt-16 border-y border-ink py-10 sm:py-12">
-        <p className="mx-auto max-w-3xl text-center text-[1.25rem] leading-[1.6] tracking-[-0.01em] sm:text-[1.4rem]">
-          <span className="font-semibold">Robustness, durability, efficiency.</span> Every stage checks its own output before the arm moves and retries up to three times before skipping a screw; it never retries after the screwdriver has started. Whenever a cycle finishes or aborts, the driver power cuts off automatically. For continuous factory use, the main mechanical limits are the 3D-printed plastic bit holder (which can slip under high load) and keeping the part unclamped (which lets it shift slightly if over-torqued).
-        </p>
-        <ul className="mx-auto mt-7 flex max-w-3xl flex-wrap justify-center gap-2">
-          {['3× pre-move retry', 'No retry mid-drive', 'Tool off on every exit', '1 hover scan → all screws'].map((t) => (
-            <li key={t} className="mono border border-ink px-3 py-1.5 text-[0.72rem] leading-none">{t}</li>
-          ))}
-        </ul>
+      <Reveal className="mt-16">
+        <div className="mx-auto max-w-[72ch] border border-ink p-6 sm:p-8">
+          <h3 className="text-2xl font-semibold leading-tight tracking-[-0.02em]">Robustness, durability, efficiency.</h3>
+          <p className="mt-3 text-ink-soft">Every stage checks its own output before the arm moves and retries up to three times before skipping a screw; it never retries after the screwdriver has started. Whenever a cycle finishes or aborts, the driver power cuts off automatically. For continuous factory use, the main mechanical limits are the 3D-printed plastic bit holder (which can slip under high load) and keeping the part unclamped (which lets it shift slightly if over-torqued).</p>
+          <ul className="mt-6 flex flex-wrap gap-2">
+            {['3\u00d7 pre-move retry', 'No retry mid-drive', 'Tool off on every exit', '1 hover scan \u2192 all screws'].map((t) => (
+              <li key={t} className="mono border border-ink px-3 py-1.5 text-[0.72rem] leading-none">{t}</li>
+            ))}
+          </ul>
+        </div>
       </Reveal>
     </Wrap>
     </section>
