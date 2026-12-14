@@ -15,7 +15,7 @@ export default function Results() {
     <section id="results" className="bg-orange py-24 text-ink sm:py-32">
       <Wrap>
         <SectionHead dark index="04" label="Results" title="Watch it work"
-          lead="Every clip is the real cell. Use 0.5× or 0.25× to watch the bit find the drive." />
+          lead="Use 0.5× or 0.25× to watch the bit find the drive." />
 
         <div className="mt-14 grid gap-8 lg:grid-cols-12">
           <Reveal className="mx-auto w-full max-w-[380px] lg:col-span-4">
