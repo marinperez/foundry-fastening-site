@@ -25,7 +25,7 @@ const GROUPS = [
     ['Standard Bots RO1', 'specifications', 'https://www.standardbots.com/ro1'],
     ['RO1 user manual', 'Standard Bots help center', 'https://help.standardbots.com/'],
     ['ZED X Mini', 'Stereolabs product page and datasheet', 'https://www.stereolabs.com/en-ca/store/products/zed-x-mini-stereo-camera'],
-    ['Power Focus 6000', 'Atlas Copco pocket guide (confirm our model)', 'https://atlascopco.com/content/dam/atlas-copco/local-countries/united-states/documents/Pocket_Guide_-_Power_Focus_6000_2.3.pdf'],
+    ['Power Focus 6000', 'Atlas Copco', 'https://atlascopco.com/content/dam/atlas-copco/local-countries/united-states/documents/Pocket_Guide_-_Power_Focus_6000_2.3.pdf'],
   ]],
   ['d', 'More videos, images and data', [
     ['calibration_results.md', 'transforms, method, all 12 taps', blob('ros_workspace/docs/calibration_results.md')],

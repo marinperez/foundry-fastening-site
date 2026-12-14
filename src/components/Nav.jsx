@@ -29,9 +29,17 @@ export default function Nav() {
     <header className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${solid ? 'border-b border-ink bg-white/90 backdrop-blur' : 'border-b border-transparent'}`}>
       <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between px-5 sm:px-8">
         <a href="#top" className="flex items-baseline gap-3">
-          <span className="text-[1.02rem] font-semibold tracking-[-0.02em]">Foundry Fastening</span>
+          <span className="whitespace-nowrap text-[0.95rem] font-semibold tracking-[-0.02em] sm:text-[1.02rem]">Foundry Fastening</span>
           <span className="mono hidden opacity-70 sm:inline">206A</span>
         </a>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <a href="#results" aria-label="Watch it work: jump to the demo videos"
+            className="group flex h-9 items-center gap-2 border border-ink bg-ink px-2.5 text-white transition-colors duration-200 hover:bg-orange hover:border-orange sm:px-4">
+            <span aria-hidden="true" className="block h-0 w-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current transition-transform duration-200 group-hover:translate-x-0.5" />
+            <span className="eyebrow whitespace-nowrap sm:hidden">Demo</span>
+            <span className="eyebrow hidden whitespace-nowrap sm:inline">Watch it work</span>
+          </a>
+
         <div ref={box} className="relative">
           <button onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="site-menu"
             className="flex h-9 items-center gap-3 border border-ink bg-white px-3 transition-colors duration-200 hover:bg-ink hover:text-white">
@@ -63,6 +71,7 @@ export default function Nav() {
               </motion.nav>
             )}
           </AnimatePresence>
+        </div>
         </div>
       </div>
     </header>

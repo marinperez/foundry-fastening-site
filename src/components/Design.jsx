@@ -18,10 +18,19 @@ const GOALS = [
     steps: ['Screw pre-placed in its hole, drive in frame', 'Detect the head and drive', 'Center the screwdriver above the drive', 'Rotate and descend in −z until target torque', 'Retract', 'Return home'] },
   { n: 'Goal 2', title: 'Multiple screws in place', status: 'Achieved', tone: 'done',
     steps: ['Several screws pre-placed in frame', 'Detect the target screw', 'Insert the bit into the drive', 'Drive to target torque', 'Retract, then sequence through the rest', 'Return home'] },
-  { n: 'Goal 3', title: 'Single scattered screw', status: 'Future scope · blocked by a non-magnetic bit', tone: 'future',
-    steps: ['Align perpendicular to a loose screw’s drive', 'Pick it up magnetically', 'Move to a tuck pose', 'Locate the target hole and align above it', 'Spin and descend to target torque', 'Lift straight up to release, return home'] },
-  { n: 'Goal 4', title: 'Multi-screw scattered assembly', status: 'Future scope', tone: 'future',
-    steps: ['Unsorted screws on the table or in a box', 'Pick, tuck and place each in turn', 'Localize every hole', 'Torque-controlled fastening sequence', 'Repeat until every hole is filled'] },
+  { n: 'Goals 3 and 4', title: 'Scattered screws', status: 'Future scope · blocked by a non-magnetic bit', tone: 'future',
+    steps: ['Unsorted screws on the table or in a box', 'Align perpendicular to a loose screw’s drive and pick it up magnetically', 'Move to a tuck pose, then locate the target hole', 'Spin and descend to target torque', 'Lift straight up to release', 'Repeat until every hole is filled'] },
+]
+
+const STRETCH = [
+  ['Torque feedback as the stop', 'Met',
+   'The feed stops when the Power Focus reports its tightening result, not at a fixed depth. Whether “OK” at the 0.10 Nm target means a truly tight screw is still open.'],
+  ['Retry when a screw fails', 'Met',
+   'Up to three tries per screw: back to hover, look again, approach again. Never after the driver has started, and a screw that fails three times is skipped and reported.'],
+  ['A third part, a different shape', 'Met',
+   'screw_anything drives a flat top of any outline, with any number of screws in a random order. Run on a ring, a square and a pentagon.'],
+  ['Screw state classification', 'Added, partly working',
+   'Not in the proposal. Two angled views measure each head by parallax to tell seated from proud from an empty hole. It runs on the robot but is not reliable yet.'],
 ]
 
 const TRADEOFFS = [
@@ -118,10 +127,10 @@ export default function Design() {
         <Reveal className="mt-24">
           <div className="grid gap-6 border-t border-ink pt-6 md:grid-cols-12">
             <p className="eyebrow md:col-span-3">System goals</p>
-            <p className="max-w-[60ch] text-lg text-ink-soft md:col-span-9">Four goals of increasing difficulty. Goals 1 and 2 run on the robot; Goals 3 and 4 need a magnetic bit to pick screws up, which this tool does not have.</p>
+            <p className="max-w-[60ch] text-lg text-ink-soft md:col-span-9">Four goals of increasing difficulty. Goals 1 and 2 run on the robot. Goals 3 and 4 both need a magnetic bit to pick a loose screw up, which this tool does not have, so they are shown together.</p>
           </div>
         </Reveal>
-        <div className="mt-8 grid border-t border-ink sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid border-t border-ink sm:grid-cols-2 lg:grid-cols-3">
           {GOALS.map((g, i) => (
             <Reveal key={g.n} delay={i * 0.04} className={`border-b border-ink py-6 sm:px-5 ${i % 2 ? 'sm:border-l' : ''} ${i ? 'lg:border-l' : ''} ${i === 0 ? 'sm:pl-0' : ''}`}>
               <div className="flex items-center justify-between gap-3">
@@ -136,6 +145,27 @@ export default function Design() {
             </Reveal>
           ))}
         </div>
+
+        <Reveal className="mt-16">
+          <div className="border border-ink">
+            <div className="grid gap-4 border-b border-ink p-5 md:grid-cols-12 md:items-end sm:p-6">
+              <div className="md:col-span-7">
+                <p className="eyebrow">Reach goals</p>
+                <h3 className="mt-2 text-2xl font-semibold leading-tight tracking-[-0.02em]">Goals 3 and 4 were blocked, so we went after the stretch goals from our proposal.</h3>
+              </div>
+              <p className="max-w-[46ch] text-ink-soft md:col-span-5">Picking a loose screw up needs a magnetic bit, and ours is not. Rather than stop at Goal 2 we took the four stretch goals we had written down, and added one we had not.</p>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4">
+              {STRETCH.map(([title, status, note], i) => (
+                <div key={title} className={`border-ink p-5 sm:p-6 ${i % 2 ? 'sm:border-l' : ''} ${i ? 'lg:border-l' : ''} ${i < 2 ? 'border-b sm:border-b' : 'border-b sm:border-b-0'} lg:border-b-0`}>
+                  <span className={`mono inline-block px-1.5 py-0.5 ${status === 'Met' ? 'bg-ink text-white' : 'border border-ink'}`}>{status === 'Met' ? '● ' : '○ '}{status}</span>
+                  <h4 className="mt-3 text-lg font-semibold leading-snug tracking-[-0.01em]">{title}</h4>
+                  <p className="mt-2 text-[0.93rem] text-ink-soft">{note}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Reveal>
 
         <Reveal className="mt-24">
           <div className="grid gap-6 border-t border-ink pt-6 md:grid-cols-12">

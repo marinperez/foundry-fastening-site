@@ -24,7 +24,7 @@ export default function Team() {
         <SectionHead index="06" label="Team" title="Team 31" lead="Five Mechanical Engineering graduate students at UC Berkeley." />
         <div className="mt-14 grid border-t border-ink sm:grid-cols-2 lg:grid-cols-5">
           {TEAM.map((m, i) => (
-            <Reveal key={m.name} delay={(i % 5) * 0.03} className={`border-b border-ink py-6 sm:px-5 ${i % 2 ? 'sm:border-l' : ''} lg:border-l ${i === 0 ? 'lg:border-l-0 lg:pl-0' : ''} ${i % 5 === 0 ? 'sm:pl-0' : ''}`}>
+            <Reveal key={m.name} delay={(i % 5) * 0.03} className={`border-b border-ink py-6 sm:px-5 ${i % 2 ? 'sm:border-l' : ''} lg:border-l ${i === 0 ? 'lg:border-l-0' : ''}`}>
               <Portrait m={m} />
               <h3 className="mt-4 text-xl font-semibold leading-tight tracking-[-0.01em]">{m.name}</h3>
               <p className="mono mt-1 text-orange-deep">{m.role}</p>
