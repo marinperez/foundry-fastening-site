@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0b0b0c;
+  --color-ink-soft: #3d3f45;
+  --color-white: #ffffff;
+  --color-silver: #e2e8f0;
+  --color-silver-2: #cbd5e1;
+  --color-silver-3: #94a3b8;
+  --color-orange: #f0660a;
+  --color-orange-deep: #b84a00;
+  --color-paper: #f6f7f9;
+
+  --font-sans: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --font-chrome: "Fredoka Variable", "Fredoka", ui-rounded, sans-serif;
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: #fff; color: var(--color-ink);
+  font-family: var(--font-sans); font-size: 17px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+body { overflow-x: clip; }
+.grid > * { min-width: 0; }
+section[id], [data-anchor] { scroll-margin-top: 3.5rem; }
+::selection { background: var(--color-orange); color: #0b0b0c; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+.mono { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.01em; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.hair { border-color: var(--color-ink); }
+.rule { border-top: 1px solid var(--color-ink); }
+.rule-soft { border-top: 1px solid rgb(11 11 12 / 0.18); }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Square, hairline controls */
+.seg { display: inline-flex; border: 1px solid var(--color-ink); }
+.seg > button { padding: 0.5rem 0.85rem; font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.02em; transition: background-color 200ms, color 200ms; }
+.seg > button + button { border-left: 1px solid var(--color-ink); }
+.seg > button[aria-pressed="true"] { background: var(--color-ink); color: #fff; }
+.seg > button:not([aria-pressed="true"]):hover { background: var(--color-silver); }
+.seg-light { border-color: #0b0b0c; }
+
+.link-u { background-image: linear-gradient(currentColor, currentColor); background-size: 0% 1px; background-position: 0 100%; background-repeat: no-repeat; transition: background-size 250ms var(--ease-snap); }
+.link-u:hover { background-size: 100% 1px; }
+
+.chrome-fill {
+  background: linear-gradient(160deg, #ffffff 0%, #e2e8f0 22%, #94a3b8 46%, #f1f5f9 60%, #cbd5e1 80%, #8b95a5 100%);
+}
+
+/* Drifting clouds (Vision) */
+@keyframes drift { from { transform: translateX(-12%); } to { transform: translateX(12%); } }
+.drift { animation: drift 38s ease-in-out infinite alternate; }
+.drift-slow { animation: drift 56s ease-in-out infinite alternate-reverse; }
+
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--color-orange); outline-offset: 2px; }
+
+input[type=range] { accent-color: var(--color-orange); }
