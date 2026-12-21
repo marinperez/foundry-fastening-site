@@ -1,13 +1,13 @@
 import ScrewDriveSide from './ScrewDrive.jsx'
 import { Reveal, Wrap } from './ui.jsx'
 
-const WHY = 'Driving a screw is easy for a person and surprisingly hard for a robot. A person finds the head, feels the bit seat and corrects without thinking. A robot has to turn camera pixels into a physical position accurately enough to put a spinning bit into a small recess. Our project tackles the full stack, from seeing the screw to driving it, on a real robot arm using classical methods.'
+const WHY = 'Driving a screw is easy for a person and surprisingly hard for a robot. Anyone can spot the screw, line up the drive, drop the bit in, and turn until seated without thinking. A robot has to turn camera pixels into a physical position accurately enough to put a spinning bit into a small recess. Our project tackles the full stack, from seeing the screw to driving it, on a real robot arm using classical methods.'
 
 const PROBLEMS = [
-  ['Millimeter-scale alignment', 'A 7 mm head leaves about 1 mm of room for error, and calibration, tool-tip offset, depth noise, and robot positioning all add up.'],
+  ['Millimeter-scale alignment', 'Engaging the 4 mm hex recess at the center of an 8 mm fastener head leaves negligible lateral tolerance. Open-loop calibration errors of 1.2 to 3.8 mm were large enough to seat the bit on the crown of the head rather than inside the socket.'],
   ['Shiny, tiny targets', 'Metal heads reflect light and give noisy depth, so detection leans on viewpoint, lighting and color combined with 3D geometry.'],
   ['Contact and thread engagement', 'A tilted or off-center bit can slip or cross-thread. The bit has to follow the screw axis down as it turns and stop at the right torque.'],
-  ['Errors that stack', 'A small mistake in any coordinate frame shows up as a miss at the tip, so each link has to be validated.'],
+  ['Errors that stack', 'A small error in any coordinate frame can compound into a significant tool position error and cause the bit to miss the screw head, so each link has to be validated.'],
 ]
 
 const APPLICATIONS = [
@@ -63,7 +63,7 @@ export default function Intro() {
           </Reveal>
           <Reveal delay={0.04} className="border-t border-ink py-6 md:col-span-4 md:border-l md:px-6">
             <p className="eyebrow">(b) Core problems</p>
-            <h3 className="mt-3 text-2xl font-semibold leading-tight tracking-[-0.02em]">Four ways a screw is missed.</h3>
+            <h3 className="mt-3 text-2xl font-semibold leading-tight tracking-[-0.02em]">Four ways a screw can be missed.</h3>
             <Bullets items={PROBLEMS} />
           </Reveal>
           <Reveal delay={0.08} className="border-t border-ink py-6 md:col-span-4 md:border-l md:pl-6 md:pr-0">

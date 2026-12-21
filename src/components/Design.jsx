@@ -3,14 +3,18 @@ import { motion, useMotionValueEvent, useScroll, useSpring } from 'framer-motion
 import { Code, Reveal, SectionHead, Wrap } from './ui.jsx'
 
 const MILESTONES = [
-  ['01', 'Making the frames agree', 'The URDF wrist frame and the controller’s pose differ by a 90° axis swap and ~5 mm. We measure both the camera and bit directly from tool0_ctrl, the flange pose the controller reports.', 'tool0_ctrl'],
-  ['02', 'Wrist hand-eye calibration', 'Using 11 views of a ChArUco calibration board, we solve the fixed 3D transform between the robot flange and the ZED X Mini lens.', '1.76 mm · 0.18° RMS'],
-  ['03', 'Calibrate the bit tip', 'Touching a mark on paper establishes the 93 mm bit length and sets the tip transform from the wrist.', 'σ 0.005 mm'],
-  ['04', 'Find the part', 'Using full-resolution depth and RANSAC plane fitting, we isolate the table and raised part, then locate its flat top surface within ~3 mm of the bolt circle.', '1920 × 1200 depth'],
-  ['05', 'Locating every screw head', 'Inside the part boundary, we detect circular screw heads in color (using glare highlights when dark rims wash out) and compare two angled views to flag unseated screws.', '4 / 4 heads'],
-  ['06', 'Close the loop', 'A live tracker compares the bit tip and screw head in the same camera frame and shifts the arm sideways before driving.', '3.6 → 0.14 mm'],
-  ['07', 'Drive the screw', 'Feed at 1.2 mm/s to match the screw thread pitch, stopping when the controller signals completion.', '1.2 mm/s · 0.10 Nm'],
-  ['08', 'Any part, any layout', '`screw_anything`: square, round or five-sided tops, any number of screws, random order.', '15 / 18 screws'],
+  ['01', 'Making the frames agree', 'The URDF wrist frame and the controller’s pose differ by a 90° axis swap and ~5 mm. We measure both the camera and bit directly from tool0_ctrl, the flange pose the controller reports.', 'tool0_ctrl', 'both'],
+  ['02', 'Wrist hand-eye calibration', 'Using 11 views of a ChArUco calibration board, we solve the fixed 3D transform between the robot flange and the ZED X Mini lens.', '1.76 mm · 0.18° RMS', 'both'],
+  ['03', 'Calibrate the bit tip', 'Touching a mark on the ChArUco board establishes the 93 mm bit length and sets the tip transform from the wrist.', 'σ 0.005 mm', 'both'],
+  ['04', 'Find the part', 'RANSAC plane fitting on full-resolution depth separates the table from the raised part and locates the top surface within about 3 mm.', '1920 × 1200 depth', 'fork',
+    ['Fits the circular top it expects, giving a centre and a radius.',
+     'Outlines a top face of any shape, with no plane fit until the arm is close.']],
+  ['05', 'Locating every screw head', 'Inside the part boundary, we detect the circular screw heads in color, using the bright glare on top of each head when the dark rims wash out.', '4 / 4 heads', 'fork',
+    ['Keeps the four heads that form the 30 mm bolt square, and can seed a head it only half sees from the pattern of the others.',
+     'Proves every head on its own from two camera positions, which also measures how far each one stands up.']],
+  ['06', 'Close the loop', 'A live tracker compares the bit tip and the screw head in the same camera frame and shifts the arm in XY until the tip is aligned with the screwhead center.', '3.6 → 0.14 mm', 'both'],
+  ['07', 'Drive the screw', 'Feed at 1.2 mm/s to match the screw thread pitch, and stop as soon as the screwdriver controller reports a result. The screw counts as tightened only if that result came back OK.', '1.2 mm/s · 0.10 Nm', 'both'],
+  ['08', 'Any part, any layout', '`screw_anything` assumes only a flat top face and upright M4 fasteners. It extracts the part boundary from depth, triangulates each head across two camera views, and drives fasteners in randomized order for unmodeled or one-off parts.', '15 / 18 screws', 'anything'],
 ]
 
 const GOALS = [
@@ -37,6 +41,8 @@ const TRADEOFFS = [
 function WindingPath() {
   const box = useRef(null)
   const [w, setW] = useState(1000)
+  const [cardH, setCardH] = useState([])
+  const cards = useRef([])
   const [reached, setReached] = useState(0)
   useLayoutEffect(() => {
     const ro = new ResizeObserver(([e]) => setW(e.contentRect.width))
@@ -44,17 +50,28 @@ function WindingPath() {
   }, [])
   const { scrollYProgress } = useScroll({ target: box, offset: ['start 70%', 'end 80%'] })
   const p = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 })
+  useLayoutEffect(() => {
+    const next = MILESTONES.map((_, i) => (cards.current[i] ? cards.current[i].offsetHeight : 0))
+    setCardH((prev) => (prev.length === next.length && prev.every((v, i) => v === next[i]) ? prev : next))
+  })
+
   const N = MILESTONES.length
   useMotionValueEvent(p, 'change', (v) => setReached(Math.floor(v * (N + 1.15))))
 
   const mobile = w < 760
-  const rowH = mobile ? 168 : 150
+  // on mobile every card is in one column, so a row must clear the card it holds; on desktop
+  // they alternate sides, so a fixed row (a little taller where a step forks) is enough
+  const rowAt = (i) => (mobile ? Math.max(168, (cardH[i] || 150) + 44) : MILESTONES[i][5] ? 206 : 150)
+  const mid = []
+  for (let i = 0, run = 0; i < N; i++) { mid.push(run + rowAt(i) / 2); run += rowAt(i) }
+  const Y = (i) => mid[i]
+  const total = mid[N - 1] + rowAt(N - 1) / 2
   const X = (i) => (mobile ? (i % 2 ? 46 : 18) : w * (i % 2 ? 0.58 : 0.42))
-  const factoryTop = N * rowH + 30
+  const factoryTop = total + 30
   const door = { x: mobile ? Math.min(w / 2, 170) : w / 2, y: factoryTop + 168 }
   let d = `M ${X(0)} 0`, prev = { x: X(0), y: 0 }
   for (let i = 0; i < N; i++) {
-    const y = (i + 0.5) * rowH, c = (y - prev.y) / 2
+    const y = Y(i), c = (y - prev.y) / 2
     d += ` C ${prev.x} ${prev.y + c} ${X(i)} ${y - c} ${X(i)} ${y}`
     prev = { x: X(i), y }
   }
@@ -74,7 +91,7 @@ function WindingPath() {
         <path d={d} fill="none" stroke="#e2e8f0" strokeWidth="10" strokeLinecap="round" />
         <motion.path d={d} fill="none" stroke="#f0660a" strokeWidth="10" strokeLinecap="round" style={{ pathLength: p }} />
         {MILESTONES.map((m, i) => (
-          <g key={m[0]} transform={`translate(${X(i)} ${(i + 0.5) * rowH})`}>
+          <g key={m[0]} transform={`translate(${X(i)} ${Y(i)})`}>
             <circle r="11" fill={reached > i ? '#0b0b0c' : '#fff'} stroke="#0b0b0c" strokeWidth="1.5" style={{ transition: 'fill 300ms' }} />
             <circle r="3.5" fill={reached > i ? '#f0660a' : '#0b0b0c'} />
           </g>
@@ -90,17 +107,29 @@ function WindingPath() {
           </g>
         </g>
       </svg>
-      {MILESTONES.map(([k, t, text, metric], i) => {
+      {MILESTONES.map(([k, t, text, metric, who, fork], i) => {
         const left = !mobile && i % 2 === 0
         return (
-          <div key={k} className="absolute" style={{
-            top: (i + 0.5) * rowH - 22,
+          <div key={k} ref={(el) => { cards.current[i] = el }} className="absolute" style={{
+            top: Y(i) - 22,
             ...(mobile ? { left: 76, right: 0 } : left ? { right: w - X(i) + 36, width: Math.min(360, X(i) - 40) } : { left: X(i) + 36, width: Math.min(360, w - X(i) - 40) }),
             textAlign: left ? 'right' : 'left', opacity: reached > i ? 1 : 0.38, transition: 'opacity 350ms',
           }}>
             <p className="mono"><span className="opacity-60">{k}</span> · <span className="font-semibold">{metric}</span></p>
             <h3 className="text-xl font-semibold leading-tight tracking-[-0.01em]">{t}</h3>
-            <p className="mt-1 text-[0.92rem] leading-snug text-ink-soft">{text.split('`').map((s, j) => (j % 2 ? <Code key={j}>{s}</Code> : s))}</p>
+            <p className="mt-1 text-[0.92rem] leading-snug text-ink-soft [overflow-wrap:anywhere]">{text.split('`').map((s, j) => (j % 2 ? <Code key={j}>{s}</Code> : s))}</p>
+            {who === 'both' && <p className="mono mt-1.5 opacity-55">both scripts</p>}
+            {who === 'anything' && <p className="mono mt-1.5 text-orange">screw_anything only</p>}
+            {fork && (
+              <div className="mt-2.5 space-y-2">
+                {[['screw_cell', fork[0], true], ['screw_anything', fork[1], false]].map(([name, line, isCell]) => (
+                  <div key={name} className={`${left ? 'border-r-2 pr-2.5' : 'border-l-2 pl-2.5'} ${isCell ? 'border-ink' : 'border-orange'}`}>
+                    <p className="mono">{name}</p>
+                    <p className="text-[0.86rem] leading-snug text-ink-soft">{line}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )
       })}
@@ -113,7 +142,7 @@ export default function Design() {
     <section id="design" className="bg-white pb-16 pt-24 sm:pb-20 sm:pt-32">
       <Wrap>
         <SectionHead index="02" label="Design" title="8 steps from raw camera frames to a seated screw"
-          lead="Each step on the path removes one source of error, creating a fastening cell that measures and plans each step before driving a screw." />
+          lead="Each step removes one source of error. Two scripts share this pipeline: calibrating and driving are identical, and they differ only in how they find the part and its screws. screw_cell is told what the part is; screw_anything is not." />
         <WindingPath />
 
         <Reveal className="mt-24">

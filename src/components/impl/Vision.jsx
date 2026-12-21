@@ -123,7 +123,7 @@ export default function Vision() {
               <span className="mono md:col-span-1">{String(i + 1).padStart(2, '0')}</span>
               <span className="font-semibold md:col-span-3">{t}</span>
               <span className="text-[0.95rem] text-ink-soft md:col-span-6">{d}</span>
-              <span className="md:col-span-2 md:text-right"><Code>{f}</Code></span>
+              <span className="min-w-0 md:col-span-2 md:text-right"><Code><span className="[overflow-wrap:anywhere]">{f}</span></Code></span>
             </li>
           ))}
         </ol>
