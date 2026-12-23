@@ -41,28 +41,28 @@ function Cancellation() {
         <text x="20" y="24" className="cn-l">ONE CAMERA FRAME</text>
         <rect x="20" y="36" width="340" height="212" fill="#f6f7f9" stroke="#0b0b0c" />
         <g stroke="#94a3b8" strokeDasharray="4 3" fill="none">
-          <circle cx="146" cy="168" r="28" />
-          <path d="M256 104 m-9 0 h18 M256 104 m0 -9 v18" />
+          <circle cx="150" cy="166" r="30" />
+          <path d="M150 166 m-11 0 h22 M150 166 m0 -11 v22" />
         </g>
-        <text x="104" y="214" className="cn-n">head, truly here</text>
-        <text x="228" y="80" className="cn-n">tip, truly here</text>
-        <circle cx={146 + ex} cy={168 + ey} r="28" fill="none" stroke="#0b0b0c" strokeWidth="2" />
+        <text x="86" y="220" className="cn-n">head and tip, truly here</text>
+        <circle cx={150 + ex} cy={166 + ey} r="30" fill="none" stroke="#0b0b0c" strokeWidth="2" />
         <g stroke="#0b0b0c" strokeWidth="2">
-          <path d={`M${256 + ex - 9} ${104 + ey} h18`} /><path d={`M${256 + ex} ${104 + ey - 9} v18`} />
+          <path d={`M${150 + ex - 11} ${166 + ey} h22`} /><path d={`M${150 + ex} ${166 + ey - 11} v22`} />
         </g>
-        <circle cx={256 + ex} cy={104 + ey} r="4" fill="#f0660a" />
-        {e > 0.05 && (
+        <circle cx={150 + ex} cy={166 + ey} r="4" fill="#f0660a" />
+        {e > 0.05 && (<>
           <g stroke="#f0660a" strokeWidth="2" markerEnd="url(#cnA)">
-            <line x1="146" y1="168" x2={146 + ex * 0.8} y2={168 + ey * 0.8} />
-            <line x1="256" y1="104" x2={256 + ex * 0.75} y2={104 + ey * 0.75} />
+            <line x1="150" y1="166" x2={150 + ex * 0.74} y2={166 + ey * 0.74} />
           </g>
-        )}
-        <text x="30" y="238" className="cn-n">both marks move together, by the same {e.toFixed(1)} mm</text>
+          <text x="238" y="66" className="cn-n">both measured here</text>
+          <line x1="236" y1="62" x2={158 + ex} y2={158 + ey} stroke="#94a3b8" />
+        </>)}
+        <text x="30" y="238" className="cn-n">head and tip move together, both off by {e.toFixed(1)} mm</text>
 
         {/* right: the landing, at the same mm scale */}
         <text x="400" y="24" className="cn-l">WHERE THE BIT LANDS</text>
         <rect x="400" y="36" width="340" height="212" fill="#f6f7f9" stroke="#0b0b0c" />
-        <circle cx="570" cy="142" r={3.5 * S} fill="#fff" stroke="#0b0b0c" />
+        <circle cx="570" cy="142" r={4.2 * S} fill="#fff" stroke="#0b0b0c" />
         <polygon points={Array.from({ length: 6 }, (_, i) => {
           const a = (i * Math.PI) / 3 + Math.PI / 6
           return `${(570 + 2.03 * S * Math.cos(a)).toFixed(1)},${(142 + 2.03 * S * Math.sin(a)).toFixed(1)}`
@@ -71,12 +71,12 @@ function Cancellation() {
         <line x1="570" y1="142" x2={570 + mx} y2={142 + my} stroke="#f0660a" strokeWidth="1.4" />
         <circle cx={570 + mx} cy={142 + my} r="3.4" fill="#0b0b0c" />
         <g className="cn-n">
-          <text x="626" y="104">7 mm head</text>
-          <text x="626" y="120">hex drive</text>
-          <text x="626" y="136" fill="#b84a00">1 mm target</text>
+          <text x="628" y="100">8.4 mm head</text>
+          <text x="628" y="118">4 mm hex drive</text>
+          <text x="628" y="136" fill="#b84a00">1 mm abort limit</text>
         </g>
-        <g stroke="#94a3b8"><line x1="598" y1="100" x2="622" y2="100" /><line x1="586" y1="130" x2="622" y2="116" /><line x1="578" y1="136" x2="622" y2="132" /></g>
-        <text x="410" y="238" className="cn-n">{closed ? 'inside the 1 mm target, every time' : miss > 2.03 ? 'the bit misses the hex drive entirely' : 'the bit catches the edge of the drive, not its center'}</text>
+        <g stroke="#94a3b8"><line x1="600" y1="96" x2="624" y2="96" /><line x1="588" y1="128" x2="624" y2="114" /><line x1="578" y1="138" x2="624" y2="132" /></g>
+        <text x="410" y="238" className="cn-n">{closed ? 'the bit drops into the drive, every time' : miss > 2.03 ? 'the bit misses the hex drive entirely' : 'the bit catches the edge of the drive, not its center'}</text>
 
         {/* the one-line reason */}
         <text x="20" y="276" className="cn-n">
@@ -106,7 +106,7 @@ export default function Control() {
         </Reveal>
         <Reveal className="lg:col-span-5" delay={0.05}>
           <VideoPlayer src="error_tracking" ratio="111/71" title="Live error tracking"
-            note="The tracker's own view: the fitted head in green, the search annulus in orange, the bit tip and head crosses, and the error, confidence and latency printed each frame."
+            note="Live tracker overlay showing the detected screw head (green ring and cross), the search region (yellow circle), the bit tip target (red X), and per-frame error, confidence, and latency."
             file="screw_align · screw_tracker" />
         </Reveal>
       </div>

@@ -7,11 +7,11 @@ const MILESTONES = [
   ['02', 'Wrist hand-eye calibration', 'Using 11 views of a ChArUco calibration board, we solve the fixed 3D transform between the robot flange and the ZED X Mini lens.', '1.76 mm · 0.18° RMS', 'both'],
   ['03', 'Calibrate the bit tip', 'Touching a mark on the ChArUco board establishes the 93 mm bit length and sets the tip transform from the wrist.', 'σ 0.005 mm', 'both'],
   ['04', 'Find the part', 'RANSAC plane fitting on full-resolution depth separates the table from the raised part and locates the top surface within about 3 mm.', '1920 × 1200 depth', 'fork',
-    ['Fits the circular top it expects, giving a centre and a radius.',
-     'Outlines a top face of any shape, with no plane fit until the arm is close.']],
+    ['Fits the expected circular top face, returning its center and radius.',
+     'Traces a flat top of any shape and waits until hover for the strict plane tilt check.']],
   ['05', 'Locating every screw head', 'Inside the part boundary, we detect the circular screw heads in color, using the bright glare on top of each head when the dark rims wash out.', '4 / 4 heads', 'fork',
-    ['Keeps the four heads that form the 30 mm bolt square, and can seed a head it only half sees from the pattern of the others.',
-     'Proves every head on its own from two camera positions, which also measures how far each one stands up.']],
+    ['Locks onto the four heads on the 30 mm bolt circle, using the pattern to reject stray detections.',
+     'Confirms each head across two camera views, which also measures how far it stands above the top.']],
   ['06', 'Close the loop', 'A live tracker compares the bit tip and the screw head in the same camera frame and shifts the arm in XY until the tip is aligned with the screwhead center.', '3.6 → 0.14 mm', 'both'],
   ['07', 'Drive the screw', 'Feed at 1.2 mm/s to match the screw thread pitch, and stop as soon as the screwdriver controller reports a result. The screw counts as tightened only if that result came back OK.', '1.2 mm/s · 0.10 Nm', 'both'],
   ['08', 'Any part, any layout', '`screw_anything` assumes only a flat top face and upright M4 fasteners. It extracts the part boundary from depth, triangulates each head across two camera views, and drives fasteners in randomized order for unmodeled or one-off parts.', '15 / 18 screws', 'anything'],
@@ -22,9 +22,11 @@ const GOALS = [
     steps: ['Screw pre-placed in its hole, drive in frame', 'Detect the head and drive', 'Center the screwdriver above the drive', 'Rotate and descend in −z until target torque', 'Retract', 'Return home'] },
   { n: 'Goal 2', title: 'Multiple screws in place', status: 'Achieved', tone: 'done',
     steps: ['Several screws pre-placed in frame', 'Detect the target screw', 'Insert the bit into the drive', 'Drive to target torque', 'Retract, then sequence through the rest', 'Return home'] },
-  { n: 'Goal 3', title: 'Single scattered screw', status: 'Future scope · blocked by a non-magnetic bit', tone: 'future',
+  { n: 'Goal 3', title: 'Any part, any screw layout', status: 'Achieved', tone: 'done',
+    steps: ['Part of any shape and size, screws pre-placed', 'Trace the top face and its outline from depth', 'Confirm each head across two camera views', 'Center the bit and drive to target torque', 'Retract, then sequence through the rest', 'Return home'] },
+  { n: 'Goal 4', title: 'Single scattered screw', status: 'Future scope · blocked by a non-magnetic bit', tone: 'future',
     steps: ['Align perpendicular to a loose screw’s drive', 'Pick it up magnetically', 'Move to a tuck pose', 'Locate the target hole and align above it', 'Spin and descend to target torque', 'Lift straight up to release, return home'] },
-  { n: 'Goal 4', title: 'Multi-screw scattered assembly', status: 'Future scope · blocked by a non-magnetic bit', tone: 'future',
+  { n: 'Goal 5', title: 'Multi-screw scattered assembly', status: 'Future scope · blocked by a non-magnetic bit', tone: 'future',
     steps: ['Unsorted screws on the table or in a box', 'Pick, tuck and place each in turn', 'Localize every hole', 'Torque-controlled fastening sequence', 'Repeat until every hole is filled'] },
 ]
 
@@ -50,22 +52,38 @@ function WindingPath() {
   }, [])
   const { scrollYProgress } = useScroll({ target: box, offset: ['start 70%', 'end 80%'] })
   const p = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 })
+  // cards grow when the webfont lands or the column narrows, so re-measure on both
   useLayoutEffect(() => {
-    const next = MILESTONES.map((_, i) => (cards.current[i] ? cards.current[i].offsetHeight : 0))
-    setCardH((prev) => (prev.length === next.length && prev.every((v, i) => v === next[i]) ? prev : next))
-  })
+    const measure = () => setCardH((prev) => {
+      const next = MILESTONES.map((_, i) => (cards.current[i] ? cards.current[i].offsetHeight : 0))
+      return prev.length === next.length && prev.every((v, i) => v === next[i]) ? prev : next
+    })
+    measure()
+    const ro = new ResizeObserver(measure)
+    cards.current.forEach((el) => el && ro.observe(el))
+    if (document.fonts) document.fonts.ready.then(measure)
+    return () => ro.disconnect()
+  }, [])
 
   const N = MILESTONES.length
   useMotionValueEvent(p, 'change', (v) => setReached(Math.floor(v * (N + 1.15))))
 
   const mobile = w < 760
-  // on mobile every card is in one column, so a row must clear the card it holds; on desktop
-  // they alternate sides, so a fixed row (a little taller where a step forks) is enough
-  const rowAt = (i) => (mobile ? Math.max(168, (cardH[i] || 150) + 44) : MILESTONES[i][5] ? 206 : 150)
+  const rowAt = (i) => (MILESTONES[i][5] ? 206 : 150)
   const mid = []
-  for (let i = 0, run = 0; i < N; i++) { mid.push(run + rowAt(i) / 2); run += rowAt(i) }
+  let total
+  if (mobile) {
+    // one column: each node sits 22 px into its own card, and every card clears the one above it
+    let top = 12
+    for (let i = 0; i < N; i++) { mid.push(top + 22); top += Math.max(146, cardH[i] || 150) + 34 }
+    total = top
+  } else {
+    // two columns: cards alternate sides, so a fixed row (taller where a step forks) is enough
+    let run = 0
+    for (let i = 0; i < N; i++) { mid.push(run + rowAt(i) / 2); run += rowAt(i) }
+    total = run
+  }
   const Y = (i) => mid[i]
-  const total = mid[N - 1] + rowAt(N - 1) / 2
   const X = (i) => (mobile ? (i % 2 ? 46 : 18) : w * (i % 2 ? 0.58 : 0.42))
   const factoryTop = total + 30
   const door = { x: mobile ? Math.min(w / 2, 170) : w / 2, y: factoryTop + 168 }
@@ -75,8 +93,15 @@ function WindingPath() {
     d += ` C ${prev.x} ${prev.y + c} ${X(i)} ${y - c} ${X(i)} ${y}`
     prev = { x: X(i), y }
   }
-  d += ` C ${prev.x} ${prev.y + 90} ${door.x} ${door.y - 110} ${door.x} ${door.y}`
-  const H = factoryTop + 284
+  const swing = mobile ? Math.max(40, door.x - 26) : Math.min(320, Math.max(210, w * 0.3))
+  const bendX = door.x - swing
+  const bendY = (prev.y + door.y) / 2 + 10
+  d += ` C ${prev.x} ${prev.y + 120} ${bendX} ${prev.y + 40} ${bendX} ${bendY}`
+  d += ` C ${bendX} ${door.y - 24} ${door.x - 86} ${door.y} ${door.x} ${door.y}`
+  const glowRX = mobile ? 184 : 312
+  const glowRY = mobile ? 158 : 196
+  const capY = factoryTop + 214
+  const H = factoryTop + 330
   const lit = reached > N
 
   return (
@@ -97,7 +122,7 @@ function WindingPath() {
           </g>
         ))}
         <g transform={`translate(${door.x - 160} ${factoryTop})`}>
-          <ellipse cx="160" cy="93" rx="206" ry="158" fill="url(#factoryGlow)" style={{ opacity: lit ? 1 : 0, transition: 'opacity 450ms' }} />
+          <ellipse cx="160" cy="116" rx={glowRX} ry={glowRY} fill="url(#factoryGlow)" style={{ opacity: lit ? 1 : 0, transition: 'opacity 450ms' }} />
           <path d="M40 168 V92 L80 62 V92 L120 62 V92 L160 62 V92 L200 62 V92 L240 62 V92 L280 62 V168 Z" fill="#0b0b0c" />
           <rect x="226" y="18" width="16" height="50" fill="#0b0b0c" /><rect x="252" y="34" width="12" height="34" fill="#0b0b0c" />
           <g filter="url(#winGlow)" style={{ opacity: lit ? 1 : 0.12, transition: 'opacity 450ms' }}>
@@ -105,6 +130,16 @@ function WindingPath() {
             {[60, 100, 200, 240].map((x) => <rect key={x + 'b'} x={x} y="132" width="22" height="14" fill="#ffb36b" />)}
             <rect x="146" y="118" width="28" height="50" fill="#ffe1bd" />
           </g>
+        </g>
+        <g style={{ opacity: lit ? 1 : 0, transition: 'opacity 450ms' }} textAnchor="middle" fill="#0b0b0c"
+           fontSize={mobile ? 11 : 13} fontWeight="600" letterSpacing="0.06em"
+           fontFamily="var(--font-mono)">
+          {mobile ? (<>
+            <text x={door.x} y={capY}>screw_anything is one step</text>
+            <text x={door.x} y={capY + 18}>closer to an autonomous factory</text>
+          </>) : (
+            <text x={door.x} y={capY}>screw_anything is one step closer to an autonomous factory</text>
+          )}
         </g>
       </svg>
       {MILESTONES.map(([k, t, text, metric, who, fork], i) => {
@@ -148,12 +183,12 @@ export default function Design() {
         <Reveal className="mt-24">
           <div className="grid gap-6 border-t border-ink pt-6 md:grid-cols-12">
             <p className="eyebrow md:col-span-3">System goals</p>
-            <p className="max-w-[60ch] text-lg text-ink-soft md:col-span-9">Four goals of increasing difficulty. Goals 1 and 2 run on the robot; Goals 3 and 4 need a magnetic bit to pick screws up, which this tool does not have.</p>
+            <p className="max-w-[60ch] text-lg text-ink-soft md:col-span-9">Five goals of increasing difficulty. Goals 1, 2 and 3 run on the robot; Goals 4 and 5 need a magnetic bit to pick screws up, which this tool does not have.</p>
           </div>
         </Reveal>
-        <div className="mt-8 grid border-t border-ink sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid border-t border-ink sm:grid-cols-2 lg:grid-cols-3">
           {GOALS.map((g, i) => (
-            <Reveal key={g.n} delay={i * 0.04} className={`border-b border-ink py-6 sm:px-5 ${i % 2 ? 'sm:border-l' : ''} ${i ? 'lg:border-l' : ''} ${i === 0 ? 'sm:pl-0' : ''}`}>
+            <Reveal key={g.n} delay={i * 0.04} className={`border-b border-ink py-6 sm:px-5 ${i % 2 ? 'sm:border-l' : ''} ${i % 3 ? 'lg:border-l' : 'lg:border-l-0'} ${i === 0 ? 'sm:pl-0' : ''}`}>
               <div className="flex items-center justify-between gap-3">
                 <p className="mono">{g.n}</p>
                 <span className={`mono px-1.5 py-0.5 ${g.tone === 'done' ? 'bg-orange text-ink' : 'border border-ink'}`}>{g.tone === 'done' ? '● ' : '○ '}{g.status.split(' · ')[0]}</span>
@@ -165,13 +200,14 @@ export default function Design() {
               </ol>
             </Reveal>
           ))}
+          {GOALS.length % 3 === 2 && <div className="hidden border-b border-ink lg:block lg:border-l" aria-hidden="true" />}
         </div>
 
         <Reveal className="mt-14">
           <div className="mx-auto max-w-[72ch] border border-ink p-6 sm:p-8">
             <p className="eyebrow">Reach goal</p>
-            <h3 className="mt-2 text-2xl font-semibold leading-tight tracking-[-0.02em]">Goals 3 and 4 were blocked by a non-magnetic bit, so we pivoted and implemented screw state classification.</h3>
-            <p className="mt-3 text-ink-soft">Two angled views measure each head by parallax to tell a seated screw from a proud one, or from an empty hole.</p>
+            <h3 className="mt-2 text-2xl font-semibold leading-tight tracking-[-0.02em]">Goals 4 and 5 were blocked by a non-magnetic bit, so we pivoted and implemented screw state classification.</h3>
+            <p className="mt-3 text-ink-soft">Comparing two photos taken 90 mm apart uses parallax to measure each head's height, catching screws raised as little as 1 mm. Empty holes are detected as missing positions in the bolt pattern rather than by height.</p>
           </div>
         </Reveal>
 
@@ -179,7 +215,7 @@ export default function Design() {
           <div className="grid gap-6 border-t border-ink pt-6 md:grid-cols-12">
             <p className="eyebrow md:col-span-3">Design criteria</p>
             <div className="grid gap-x-8 md:col-span-9 md:grid-cols-2">
-              {[['Calibration error, open loop', '≤ 2 mm RMS'], ['Lateral error at the screw', '≈ 1 mm'], ['Stop on controller result', 'MID 0061'], ['Maximum downward travel', '18 mm safety limit'], ['Feed rate', '1.2 mm/s (100 rpm)'], ['Path clearance above the part', '≥ 30 mm'], ['Fail-safe on any error', 'tool off, arm freezes']].map(([k, v]) => (
+              {[['Open-loop calibration', 'target ≤ 2 mm RMS, measured 2.45'], ['Lateral error at the screw', '0.3 mm aim, 0.15 mm final (tracker reading)'], ['Feed stop', 'screwdriver controller result (MID 0061)'], ['Descent travel limit', '18 mm'], ['Feed rate', '1.2 mm/s (100 rpm)'], ['Tool clearance above the part', '≥ 30 mm, checked before every move'], ['Fail-safe on any error', 'tool off, arm freezes']].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 border-t border-ink/20 py-2.5"><span>{k}</span><span className="mono font-semibold">{v}</span></div>
               ))}
             </div>
