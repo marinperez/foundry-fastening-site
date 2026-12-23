@@ -74,7 +74,6 @@ function Board() {
           <Fact k="Square / marker" v="35.56 / 21.336 mm" />
           <Fact k="Board" v="Standard Bots 437-00020-A" />
         </div>
-        <p className="mt-auto pt-4 text-sm text-ink-soft">Dictionary matters: searching 5×5 found 0 markers. The board is <Code>DICT_6X6_250</Code>.</p>
       </div>
     </div>
   )
@@ -124,7 +123,7 @@ export default function Calibration() {
             <Fact k="Screwdriver" v="Atlas Copco + Power Focus" note="Open Protocol over TCP; program: 100 rpm, clockwise, torque target set on the controller." />
             <Fact k="Bit" v="hex · 4.06 mm A/F" note="93 mm long, held in a printed mount that can slide." />
             <Fact k="Computer" v="NVIDIA Jetson" note="ROS 2, MoveIt 2, Foxglove for visualization." />
-            <Fact k="Parts" v="ring · printed tops" note="Ring with four M4 × 12 screws; flat printed tops of other shapes." />
+            <Fact k="Parts" v="3d printed fixture tops" note="3D printed shapes with four M4 × 12 screws (circle, hexagon, square)." />
           </div>
         </Reveal>
         <Reveal className="lg:col-span-7" delay={0.05}><CellPhoto /></Reveal>
@@ -133,7 +132,7 @@ export default function Calibration() {
       <Reveal className="mt-14 grid items-end gap-x-10 gap-y-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <h4 className="text-2xl font-semibold tracking-[-0.02em]">Three transforms decide where the bit lands</h4>
-          <p className="mt-3 text-ink-soft">Every frame below is physically calibrated from sensor data. Both the camera and the screwdriver tip are referenced directly to <Code>tool0_ctrl</Code>, the flange pose reported by the robot controller, because the URDF model’s <Code>wrist_3_link</Code> axes are rotated 90°, and its <Code>tool0</Code> frame drifts 4–5 mm from reality depending on the arm’s joint configuration.</p>
+          <p className="mt-3 text-ink-soft">Every frame below is physically calibrated from sensor data. Both the camera and the screwdriver tip are referenced directly to <Code>tool0_ctrl</Code>, the flange pose reported by the robot controller, because the URDF model was not accurate to our physical robot (<Code>wrist_3_link</Code> axes are rotated 90°), and its <Code>tool0</Code> frame drifts 4–5 mm from reality depending on the arm’s joint configuration.</p>
         </div>
         <div className="grid gap-x-8 sm:grid-cols-2 lg:col-span-5">
           <Fact k="Hand-eye samples" v="11 of 19" />
@@ -155,7 +154,7 @@ export default function Calibration() {
       <Reveal className="mt-6 grid gap-x-10 gap-y-6 border-t border-ink pt-6 md:grid-cols-3">
         <div>
           <p className="eyebrow">Why it was used</p>
-          <p className="mt-2 text-[0.95rem] text-ink-soft">Capturing multiple angled views of the ChArUco board (5 × 7, <Code>DICT_6X6_250</Code>, IDs 0 to 16, Standard Bots 437-00020-A) solves the 3D hand-eye transform between the ZED X Mini camera and the robot flange, so visual detections align with the robot frame.</p>
+          <p className="mt-2 text-[0.95rem] text-ink-soft">Capturing multiple angled views of the ChArUco board solves the 3D hand-eye transform between the ZED X Mini camera and the robot flange, so visual detections align with the robot frame.</p>
         </div>
         <div>
           <p className="eyebrow">Points (corners)</p>
@@ -170,7 +169,7 @@ export default function Calibration() {
       <div className="mt-14 grid gap-10 lg:grid-cols-12">
         <Reveal className="lg:col-span-5">
           <h4 className="text-2xl font-semibold tracking-[-0.02em]">The wrist camera is the ruler</h4>
-          <p className="mt-3 text-ink-soft">The bit is bolted next to the camera, so its end always sits at the same pixel. We touched the tip to paper on the board (height exactly 0) and intersected that pixel’s line of sight with the board plane. That fixes the tip as a 3D point in the camera frame. From then on, any image that shows the board measures the tip’s real position, with no hand-eye or arm kinematics involved.</p>
+          <p className="mt-3 text-ink-soft">The bit is bolted next to the camera, so its end always sits at the same pixel. We touched the tip to paper on the board (height exactly 0) and intersected that pixel’s line of sight with the board plane. That fixes the tip as a 3D point in the camera frame.</p>
           <div className="mt-4">
             <Fact k="Bit-end pixel" v="(1255, 903)" />
             <Fact k="Tip in camera frame" v="50.28, 50.51, 117.53 mm" note="σ = 0.005, 0.005, 0.011 mm over 20 frames" />

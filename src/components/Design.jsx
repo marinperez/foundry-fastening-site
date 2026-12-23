@@ -32,12 +32,24 @@ const GOALS = [
 
 
 const TRADEOFFS = [
-  ['Classical vision, no learned model', 'Every failure points to a stage we can read and fix; no training data to collect.', 'Thresholds are tuned to lighting and surface: a light grey plate broke the first head detector.'],
-  ['Camera on the wrist, beside the bit', 'Close views when it matters, and the bit tip and screw appear in the same image.', 'Calibration error moves with the arm, and the bit hides the head in the last few millimeters.'],
-  ['Screw axis = straight down, not the fitted face', 'The 90 mm face fit leaned 2.8–3.8° in every run; the table fit agrees with vertical to ~0.6°.', 'Assumes the part lies flat; the run refuses if the face tilts more than 8°.'],
-  ['Close the loop on the image instead of perfecting calibration', 'Hand-eye error cancels when tip and head are measured in one frame: 3.6 → 0.14 mm.', 'Needs the head in view; the tracker loses it under the bit, so the last 4 mm are blind.'],
-  ['Feed rate matched to the thread instead of a compliant holder', '0.7 mm pitch × 100 rpm / 60 = 1.2 mm/s keeps the bit seated without a force sensor.', 'A mismatch pushes or lifts the bit; an 18 mm travel limit is the backstop.'],
-  ['One control session, 200 Hz streaming for the whole run', 'No stop-start between moves; the arm is held still while the computer thinks.', 'Any blocking call stalls the stream: every network call runs in its own thread.'],
+  ['Classical vision, no learned model',
+   'Each step is easy to inspect and tune without collecting training data.',
+   'Thresholds depend on lighting and contrast. A light grey plate washed out the first head detector, so we added a second detector for bright spots.'],
+  ['Wrist-mounted camera beside the bit',
+   'Keeps the bit tip and screw head in the same close-up frame during alignment.',
+   'Hand-eye error is recalculated at each arm pose instead of staying fixed, shifting the same board by up to 3 mm across views, and the bit blocks the head in the last few millimeters.'],
+  ['Drive straight down instead of tilting to the fitted face',
+   'The 90 mm top-face plane fit read 2.8 to 3.8 deg off vertical in every run and moved with fit noise, so tilting the arm tracked noise.',
+   'Only works for mostly level parts; if tilt is over 8 deg, the script stops before driving.'],
+  ['Close the loop in the image instead of perfecting calibration',
+   'Measuring tip-to-head offset in one frame cancels residual hand-eye bias, dropping error from 3.6 mm to 0.14 mm.',
+   'Needs the head in view; once the bit covers it during the last 4 mm, the arm moves without live visual feedback.'],
+  ['Match feed speed to thread pitch on a rigid mount',
+   'A screw pulls itself in one pitch per turn (0.7 mm pitch at 100 rpm is 1.2 mm/s), so matching that speed avoids extra hardware.',
+   'If the pitch or feed speed is wrong, the bit binds or slips off the head; the 18 mm limit only caps downward travel, not seating.'],
+  ['Keep one 200 Hz control stream across the run',
+   'Avoids reopening a connection between moves, holding the arm at its last target while planning the next step.',
+   'Any blocking call stalls the 200 Hz stream and faults the controller, so network and MoveIt calls run on separate threads.'],
 ]
 
 function WindingPath() {
@@ -226,13 +238,13 @@ export default function Design() {
           <p className="eyebrow">Choices and trade-offs</p>
           <div className="mt-4 border-t border-ink">
             <div className="hidden grid-cols-12 gap-6 border-b border-ink/20 py-2 md:grid">
-              <span className="mono col-span-4 opacity-60">Decision</span><span className="mono col-span-4 opacity-60">Why</span><span className="mono col-span-4 opacity-60">What it costs</span>
+              <span className="mono col-span-4 opacity-60">Decision</span><span className="mono col-span-4 opacity-60">Why</span><span className="mono col-span-4 opacity-60">Consequences</span>
             </div>
             {TRADEOFFS.map(([a, b, c]) => (
               <div key={a} className="grid gap-2 border-b border-ink/20 py-4 md:grid-cols-12 md:gap-6">
                 <p className="font-semibold md:col-span-4">{a}</p>
                 <p className="text-[0.95rem] text-ink-soft md:col-span-4">{b}</p>
-                <p className="text-[0.95rem] text-ink-soft md:col-span-4"><span className="mono mr-2 text-orange-deep md:hidden">cost</span>{c}</p>
+                <p className="text-[0.95rem] text-ink-soft md:col-span-4"><span className="mono mr-2 text-orange-deep md:hidden">consequences</span>{c}</p>
               </div>
             ))}
           </div>
@@ -242,9 +254,9 @@ export default function Design() {
       <Reveal className="mt-16">
         <div className="mx-auto max-w-[72ch] border border-ink p-6 sm:p-8">
           <h3 className="text-2xl font-semibold leading-tight tracking-[-0.02em]">Robustness, durability, efficiency.</h3>
-          <p className="mt-3 text-ink-soft">Every stage checks its own output before the arm moves and retries up to three times before skipping a screw; it never retries after the screwdriver has started. Whenever a cycle finishes or aborts, the driver power cuts off automatically. For continuous factory use, the main mechanical limits are the 3D-printed plastic bit holder (which can slip under high load) and keeping the part unclamped (which lets it shift slightly if over-torqued).</p>
+          <p className="mt-3 text-ink-soft">Every stage checks its own output before the arm moves and retries up to three times before skipping a screw; it never retries after the screwdriver has started. A retry is a full reset: the arm lifts back to hover, takes new images and re-locates all four heads before descending again, which is what keeps the run correct when the unclamped part pivots between screws. Whenever a cycle finishes or aborts, the driver power cuts off automatically. For continuous factory use, the main mechanical limits are the 3D-printed plastic bit holder (which can slip under high load) and keeping the part unclamped (which lets it shift slightly if over-torqued).</p>
           <ul className="mt-6 flex flex-wrap gap-2">
-            {['3\u00d7 pre-move retry', 'No retry mid-drive', 'Tool off on every exit', '1 hover scan \u2192 all screws'].map((t) => (
+            {['3\u00d7 pre-move retry', 'No retry mid-drive', 'Tool off on every exit', 're-scan at hover before every try'].map((t) => (
               <li key={t} className="mono border border-ink px-3 py-1.5 text-[0.72rem] leading-none">{t}</li>
             ))}
           </ul>
