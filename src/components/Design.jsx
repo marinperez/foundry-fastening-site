@@ -226,9 +226,9 @@ export default function Design() {
         <Reveal className="mt-24">
           <div className="grid gap-6 border-t border-ink pt-6 md:grid-cols-12">
             <p className="eyebrow md:col-span-3">Design criteria</p>
-            <div className="grid gap-x-8 md:col-span-9 md:grid-cols-2">
+            <div className="md:col-span-9">
               {[['Open-loop calibration', 'target ≤ 2 mm RMS, measured 2.45'], ['Lateral error at the screw', '0.3 mm aim, 0.15 mm final (tracker reading)'], ['Feed stop', 'screwdriver controller result (MID 0061)'], ['Descent travel limit', '18 mm'], ['Feed rate', '1.2 mm/s (100 rpm)'], ['Tool clearance above the part', '≥ 30 mm, checked before every move'], ['Fail-safe on any error', 'tool off, arm freezes']].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4 border-t border-ink/20 py-2.5"><span>{k}</span><span className="mono font-semibold">{v}</span></div>
+                <div key={k} className="flex flex-col gap-0.5 border-t border-ink/20 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8"><span>{k}</span><span className="mono font-semibold sm:text-right">{v}</span></div>
               ))}
             </div>
           </div>
