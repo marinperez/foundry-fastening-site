@@ -50,7 +50,7 @@ function Frustum() {
       <line x1="96" y1="48" x2="96" y2="150" stroke="#0b0b0c" strokeWidth="5" />
       <text x="42" y="100" fontSize="10" style={{ fontFamily: 'var(--font-mono)' }}>bit</text>
       <path d="M100 150 h80" stroke="#f0660a" /><text x="104" y="144" fontSize="10" fill="#b84a00" style={{ fontFamily: 'var(--font-mono)' }}>~12 cm offset</text>
-      <text x="18" y="276" fontSize="10" style={{ fontFamily: 'var(--font-mono)' }}>blind below ~0.12 m</text>
+      <text x="18" y="276" fontSize="10" style={{ fontFamily: 'var(--font-mono)' }}>stereo camera baseline: no depth closer than 12 cm</text>
       <text x="18" y="290" fontSize="10" style={{ fontFamily: 'var(--font-mono)' }}>1 Hz cloud too coarse → full-res depth</text>
     </svg>
   )
@@ -116,7 +116,7 @@ export default function Vision() {
 
       <Reveal className="mt-14">
         <p className="eyebrow">Pipeline · part to screw pose</p>
-        <p className="mt-2 max-w-[74ch] text-ink-soft">This is the <Code>screw_cell</Code> vision pipeline for our cylindrical aluminum test ring: first, <Code>screw_perception/pipeline.py</Code> segments the ring in depth to find its top face; then <Code>screw_tightening/head_rim.py</Code> searches inside that projected ring boundary in the color image to detect the dark circular rims of the screw heads. When overhead glare or light-colored surfaces wash out those dark rims, <Code>bright_heads.py</Code> takes over as a fallback, locating the bright metallic reflections on top of the screw heads and fitting them to the known bolt pattern. Parts with square, pentagonal, or custom shapes run this same workflow through <Code>tighten_anything</Code>.</p>
+        <p className="mt-2 max-w-[74ch] text-ink-soft">This is the <Code>screw_cell</Code> vision pipeline for our cylindrical aluminum part: first, <Code>screw_perception/pipeline.py</Code> segments the work cell in depth to find the part and its top face; then <Code>ring_guided_live.py</Code> searches inside that projected ring boundary in the color image and <Code>head_rim.py</Code> fits the dark circular rim of each screw head. When overhead glare or light-colored surfaces wash out those dark rims, <Code>bright_heads.py</Code> takes over as a fallback, locating the bright metallic reflections on top of the screw heads and fitting them to the known bolt pattern. Parts of other shapes go through <Code>tighten_anything</Code> instead. It shares the calibration and driving code but finds the part and its screws differently: <Code>top_face.py</Code> traces an outline of any shape from depth, and <Code>heads.py</Code> confirms each head across two camera views rather than fitting a known bolt pattern.</p>
         <ol className="mt-4 border-t border-ink">
           {PIPE.map(([t, d, f], i) => (
             <li key={t} className="grid gap-2 border-b border-ink/20 py-4 md:grid-cols-12 md:gap-6">
